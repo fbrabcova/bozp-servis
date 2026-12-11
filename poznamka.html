@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="cs">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rychlá poznámka</title>
+
+  <!-- Vyhledávače tuhle stránku nemají indexovat (nebude ve výsledcích Googlu). -->
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <!-- Ikonka, když si stránku uložíte na plochu telefonu -->
+  <link rel="apple-touch-icon" href="favicon.png">
+  <meta name="theme-color" content="#1F3347">
+
+  <style>
+    /* Barvy stejné jako na webu */
+    :root {
+      --zluta: #F2C200;
+      --modra: #1F3347;
+      --inkoust: #1A1D21;
+      --papir: #FFFFFF;
+      --svetla: #EEF1F3;
+      --cervena: #C62828;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 1.1rem;
+      color: var(--inkoust);
+      background: var(--svetla);
+    }
+
+    header {
+      background: var(--modra);
+      color: var(--papir);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    header img { height: 2.2rem; }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    main {
+      max-width: 34rem;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 1rem 0 0.3rem;
+    }
+
+    textarea, input {
+      width: 100%;
+      font: inherit;
+      padding: 0.7rem;
+      border: 2px solid #C5CDD4;
+      border-radius: 6px;
+      background: var(--papir);
+    }
+
+    textarea { min-height: 9rem; resize: vertical; }
+
+    textarea:focus, input:focus {
+      outline: none;
+      border-color: var(--modra);
+    }
+
+    .radek {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .radek > div { flex: 1; }
+
+    button {
+      width: 100%;
+      font: inherit;
+      font-weight: bold;
+      padding: 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+
+    #diktovat {
+      background: var(--modra);
+      color: var(--papir);
+      font-size: 1.25rem;
+    }
+
+    /* Když se nahrává, tlačítko zčervená a pulzuje */
+    #diktovat.nahrava {
+      background: var(--cervena);
+      animation: pulz 1.2s infinite;
+    }
+
+    @keyframes pulz {
+      50% { opacity: 0.7; }
+    }
+
+    #ulozit {
+      background: var(--zluta);
+      color: var(--inkoust);
+      font-size: 1.25rem;
+    }
+
+    #smazat {
+      background: none;
+      color: var(--inkoust);
+      text-decoration: underline;
+      font-weight: normal;
+      padding: 0.5rem;
+    }
+
+    .napoveda {
+      font-size: 0.95rem;
+      color: #4A5560;
+      margin: 0.4rem 0 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <img src="logo-brabec.png" alt="">
+    <h1>Rychlá poznámka</h1>
+  </header>
+
+  <main>
+    <button id="diktovat" type="button">🎤 Diktovat</button>
+    <p class="napoveda" id="stav">Klepněte, mluvte, a až skončíte, klepněte znovu.</p>
+
+    <label for="text">Poznámka</label>
+    <textarea id="text" placeholder="Sem se zapíše, co nadiktujete. Můžete i psát."></textarea>
+
+    <label for="nazev">Název v kalendáři</label>
+    <input id="nazev" type="text" placeholder="Když nevyplníte, vezme se začátek poznámky">
+
+    <div class="radek">
+      <div>
+        <label for="datum">Datum</label>
+        <input id="datum" type="date">
+      </div>
+      <div>
+        <label for="cas">Čas</label>
+        <input id="cas" type="time">
+      </div>
+    </div>
+    <p class="napoveda">Bez času se uloží jako celodenní záznam.</p>
+
+    <button id="ulozit" type="button">📅 Uložit do kalendáře</button>
+    <button id="smazat" type="button">Smazat a začít znovu</button>
+  </main>
+
+  <script>
+    // ===== PRVKY NA STRÁNCE =====
+    const text = document.querySelector('#text');
+    const nazev = document.querySelector('#nazev');
+    const datum = document.querySelector('#datum');
+    const cas = document.querySelector('#cas');
+    const tlacitkoDiktovat = document.querySelector('#diktovat');
+    const stav = document.querySelector('#stav');
+
+    // Dvouciferné číslo: 5 → "05"
+    const dve = (n) => String(n).padStart(2, '0');
+
+    // Dnešní datum do políčka (ve formátu RRRR-MM-DD, který políčko date potřebuje)
+    function nastavDnes() {
+      const d = new Date();
+      datum.value = `${d.getFullYear()}-${dve(d.getMonth() + 1)}-${dve(d.getDate())}`;
+    }
+    nastavDnes();
+
+    // ===== DIKTOVÁNÍ =====
+    // Rozpoznávání řeči umí Chrome (Android) i Safari (iPhone).
+    const Rozpoznavac = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rozpoznavani = null;
+    let nahrava = false;
+
+    if (!Rozpoznavac) {
+      // Prohlížeč diktování neumí – nabídneme mikrofon na klávesnici.
+      tlacitkoDiktovat.disabled = true;
+      tlacitkoDiktovat.textContent = '🎤 Diktování tu nefunguje';
+      stav.textContent = 'Klepněte do pole Poznámka a použijte mikrofon na klávesnici telefonu.';
+    } else {
+      rozpoznavani = new Rozpoznavac();
+      rozpoznavani.lang = 'cs-CZ';          // čeština
+      rozpoznavani.continuous = true;       // poslouchat, dokud to nezastavíme
+      rozpoznavani.interimResults = false;  // zapisovat jen hotové věty
+
+      // Když prohlížeč rozpozná větu, přidáme ji na konec poznámky.
+      rozpoznavani.onresult = (udalost) => {
+        for (let i = udalost.resultIndex; i < udalost.results.length; i++) {
+          if (udalost.results[i].isFinal) {
+            const veta = udalost.results[i][0].transcript.trim();
+            text.value = (text.value ? text.value + ' ' : '') + veta;
+          }
+        }
+      };
+
+      rozpoznavani.onerror = (udalost) => {
+        if (udalost.error === 'not-allowed') {
+          stav.textContent = 'Prohlížeč nemá povolený mikrofon. Povolte ho v nastavení stránky.';
+        } else {
+          stav.textContent = 'Diktování se přerušilo. Zkuste to znovu.';
+        }
+        zastavDiktovani();
+      };
+
+      // Telefon někdy přestane poslouchat sám (ticho) – srovnáme tlačítko.
+      rozpoznavani.onend = () => { if (nahrava) zastavDiktovani(); };
+
+      tlacitkoDiktovat.addEventListener('click', () => {
+        if (nahrava) {
+          rozpoznavani.stop();
+          zastavDiktovani();
+        } else {
+          rozpoznavani.start();
+          nahrava = true;
+          tlacitkoDiktovat.classList.add('nahrava');
+          tlacitkoDiktovat.textContent = '⏹ Hotovo';
+          stav.textContent = 'Poslouchám…';
+        }
+      });
+    }
+
+    function zastavDiktovani() {
+      nahrava = false;
+      tlacitkoDiktovat.classList.remove('nahrava');
+      tlacitkoDiktovat.textContent = '🎤 Diktovat';
+      stav.textContent = 'Klepněte, mluvte, a až skončíte, klepněte znovu.';
+    }
+
+    // ===== ULOŽENÍ DO GOOGLE KALENDÁŘE =====
+    // Google Kalendář umí otevřít novou událost s předvyplněnými údaji přes odkaz.
+    // Nic se neukládá na web – údaje jdou rovnou do kalendáře v telefonu.
+    document.querySelector('#ulozit').addEventListener('click', () => {
+      const poznamka = text.value.trim();
+      if (!poznamka) {
+        stav.textContent = 'Poznámka je prázdná – nejdřív něco nadiktujte nebo napište.';
+        return;
+      }
+
+      // Název: buď vyplněný, nebo začátek poznámky (max. 60 znaků)
+      let titulek = nazev.value.trim();
+      if (!titulek) {
+        titulek = poznamka.length > 60 ? poznamka.slice(0, 60) + '…' : poznamka;
+      }
+
+      // Datum ve formátu, kterému Google rozumí: 20261211
+      const [r, m, d] = (datum.value || '').split('-').map(Number);
+      const zacatek = new Date(r, m - 1, d);
+      const g = (dt) => `${dt.getFullYear()}${dve(dt.getMonth() + 1)}${dve(dt.getDate())}`;
+
+      let dates;
+      if (cas.value) {
+        // S časem: událost na 30 minut, např. 20261211T103000/20261211T110000
+        const [h, min] = cas.value.split(':').map(Number);
+        zacatek.setHours(h, min);
+        const konec = new Date(zacatek.getTime() + 30 * 60 * 1000);
+        const gc = (dt) => `${g(dt)}T${dve(dt.getHours())}${dve(dt.getMinutes())}00`;
+        dates = `${gc(zacatek)}/${gc(konec)}`;
+      } else {
+        // Bez času: celodenní, konec je následující den
+        const zitra = new Date(zacatek.getTime());
+        zitra.setDate(zitra.getDate() + 1);
+        dates = `${g(zacatek)}/${g(zitra)}`;
+      }
+
+      // URLSearchParams správně zakóduje češtinu a mezery do odkazu.
+      const parametry = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: titulek,
+        details: poznamka,
+        dates: dates,
+        ctz: 'Europe/Prague'
+      });
+
+      window.open('https://calendar.google.com/calendar/render?' + parametry.toString(), '_blank');
+    });
+
+    // ===== SMAZAT =====
+    document.querySelector('#smazat').addEventListener('click', () => {
+      text.value = '';
+      nazev.value = '';
+      cas.value = '';
+      nastavDnes();
+      text.focus();
+    });
+  </script>
+
+</body>
+</html>
