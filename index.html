@@ -26,16 +26,20 @@
     <!-- span = "obal" na kus textu, abychom mu mohli v CSS dát jiný vzhled. -->
     <a href="#" class="logo">
       <!-- alt="" = obrázek je jen ozdoba, název firmy je hned vedle jako text -->
-      <img src="logo-brabec.png" alt="" class="logo-obrazek">
-      <span>BOZP SERVIS <span class="logo-jmeno">– JUDr. Václav Brabec</span></span>
+      <img src="logo-brabec.png" alt="" class="logo-obrazek" height="60">
+      <span>BOZP SERVIS <span class="logo-jmeno"><span class="pomlcka">– </span>JUDr. Václav Brabec</span></span>
     </a>
 
-    <nav class="menu">
+    <!-- Tlačítko menu – zobrazí se jen na mobilu (řídí ho menu.js). -->
+    <button class="menu-tlacitko" aria-label="Otevřít menu" aria-expanded="false" aria-controls="menu">☰</button>
+
+    <nav class="menu" id="menu">
       <a href="#">Úvod</a>
       <a href="#sluzby">Služby</a>
       <a href="#seminare">Semináře</a>
       <a href="#clanky">Články</a>
       <a href="#o-mne">O mně</a>
+      <a href="#odkazy">Odkazy</a>
       <a href="#kontakt">Kontakt</a>
     </nav>
   </header>
@@ -203,16 +207,43 @@
       </div>
     </section>
 
+    <!-- DOPORUČENÉ ODKAZY -->
+    <section id="odkazy" class="sekce">
+      <div class="obal">
+        <h2>Doporučené odkazy</h2>
+        <!-- Návrh užitečných zdrojů – ověřit s panem Brabcem a upravit.
+             target="_blank" otevře odkaz v nové záložce,
+             rel="noopener" je bezpečnostní pojistka k tomu. -->
+        <ul class="clanky-seznam">
+          <li>
+            <a href="https://www.suip.cz" target="_blank" rel="noopener">Státní úřad inspekce práce</a>
+            <p>Kontrolní orgán v oblasti BOZP, hlášení pracovních úrazů, metodické informace.</p>
+          </li>
+          <li>
+            <a href="https://www.rilsa.cz" target="_blank" rel="noopener">RILSA – Výzkumný ústav práce a sociálních věcí</a>
+            <p>Odborná způsobilost v prevenci rizik, zkoušky a výzkum v oblasti BOZP.</p>
+          </li>
+          <li>
+            <a href="https://www.bozpinfo.cz" target="_blank" rel="noopener">BOZPinfo.cz</a>
+            <p>Internetový portál o bezpečnosti a ochraně zdraví při práci.</p>
+          </li>
+          <li>
+            <a href="https://www.zakonyprolidi.cz" target="_blank" rel="noopener">Zákony pro lidi</a>
+            <p>Aktuální znění právních předpisů, např. zákoníku práce.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <!-- KONTAKT -->
-    <section id="kontakt" class="sekce">
+    <section id="kontakt" class="sekce sekce-svetla">
       <div class="obal">
         <h2>Kontakt</h2>
         <p>Zavolejte nebo napište, domluvíme se, co vaše organizace potřebuje.</p>
 
         <ul class="kontakty">
-          <li>Telefon: <a href="tel:+420000000000">[doplnit telefon]</a></li>
-          <li>E-mail: <a href="mailto:info@example.cz">[doplnit e-mail]</a></li>
-          <li>Působnost: Praha a okolí</li>
+          <li>Telefon: <a href="tel:+420777594335">777 594 335</a></li>
+          <li>E-mail: <a href="mailto:bozp.brabec@volny.cz">bozp.brabec@volny.cz</a></li>
         </ul>
       </div>
     </section>
@@ -220,9 +251,11 @@
 
   <footer class="paticka">
     <div class="obal">
-      <p>BOZP SERVIS, JUDr. Václav Brabec, IČO: [doplnit]</p>
+      <p>BOZP SERVIS, JUDr. Václav Brabec, IČO: 47624396</p>
     </div>
   </footer>
 
+  <!-- JavaScript pro otevírání menu na mobilu. Na konci stránky, aby už existovala hlavička. -->
+  <script src="menu.js"></script>
 </body>
 </html>
